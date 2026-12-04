@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  apiBaseUrl: 'https://api-prolog.gigamatica.com/',
+  apiBaseUrl: 'http://api.prolog.gigamatica.com/',
 };

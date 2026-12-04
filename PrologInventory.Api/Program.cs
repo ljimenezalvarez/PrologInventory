@@ -21,10 +21,12 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseHttpsRedirection();
+app.UseHttpsRedirection()
 
-app.UseAuthorization();
+.UseAuthorization();
 
 app.MapControllers();
+
+app.MapGet("/", () => $"Welcome to Prolog Inventory API v1.0");
 
 app.Run();

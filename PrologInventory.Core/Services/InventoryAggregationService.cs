@@ -9,7 +9,6 @@ public sealed class InventoryAggregationService(IInventoryRepository client)
 
     public async Task<OperationResult<InventoryAggregationResponse>> GetAggregationAsync(CancellationToken cancellationToken = default)
     {
-        //var recordsResult = await _client.GetAllRecordsInParallelAsync(cancellationToken);
         var recordsResult = await _client.GetAllRecordsAsync(cancellationToken);
         if (!recordsResult.IsSuccess)
             return OperationResult<InventoryAggregationResponse>.Failure(
@@ -19,13 +18,16 @@ public sealed class InventoryAggregationService(IInventoryRepository client)
 
         var categories = records
             .Where(record => record.Quantity > 0)
-            .GroupBy(record => record.Category)
-            .OrderBy(group => group.Key, StringComparer.Ordinal)
+            .GroupBy(record => NormalizeCategory(record.Category), StringComparer.OrdinalIgnoreCase)
             .Select(group =>
             {
                 var items = group
                     .OrderBy(record => record.Id)
                     .ToList();
+                var categoryName = group
+                    .Select(record => NormalizeCategory(record.Category))
+                    .OrderBy(category => category, StringComparer.Ordinal)
+                    .First();
 
                 var mostRecentlyUpdated = items
                     .OrderByDescending(record => record.LastUpdated)
@@ -34,7 +36,7 @@ public sealed class InventoryAggregationService(IInventoryRepository client)
 
                 return new CategoryAggregation
                 {
-                    Category = group.Key,
+                    Category = categoryName,
 
                     TotalInventoryValue = items.Sum(
                         record => record.Price * record.Quantity),
@@ -46,8 +48,25 @@ public sealed class InventoryAggregationService(IInventoryRepository client)
                     Items = items
                 };
             })
+            .OrderBy(category => category.Category, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(category => category.Category, StringComparer.Ordinal)
             .ToList();
 
         return OperationResult<InventoryAggregationResponse>.Success(new InventoryAggregationResponse { Categories = categories });
+    }
+
+    private static string NormalizeCategory(string category)
+    {
+        var normalized = System.Net.WebUtility.HtmlDecode(category).Trim();
+        var headingMarkerLength = normalized.TakeWhile(character => character == '#').Count();
+
+        if (headingMarkerLength > 0 &&
+            headingMarkerLength < normalized.Length &&
+            char.IsWhiteSpace(normalized[headingMarkerLength]))
+        {
+            normalized = normalized[(headingMarkerLength + 1)..].TrimStart().TrimEnd();
+        }
+
+        return normalized;
     }
 }

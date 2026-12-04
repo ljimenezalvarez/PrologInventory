@@ -11,9 +11,9 @@ public sealed class InventoryAggregationServiceTests
     {
         var repository = new StubInventoryRepository(
         [
-            new InventoryRecord(2, "Second", "Tools", 2.50m, 4, DateTimeOffset.Parse("2026-10-02T00:00:00Z")),
-            new InventoryRecord(1, "First", "Tools", 10m, 1, DateTimeOffset.Parse("2026-10-01T00:00:00Z")),
-            new InventoryRecord(3, "Empty", "Tools", 999m, 0, DateTimeOffset.Parse("2026-10-03T00:00:00Z")),
+            new InventoryRecord(2, "Second", "### ELECTRONICS&#x20;", 2.50m, 4, DateTimeOffset.Parse("2026-10-02T00:00:00Z")),
+            new InventoryRecord(1, "First", "### electronics", 10m, 1, DateTimeOffset.Parse("2026-10-01T00:00:00Z")),
+            new InventoryRecord(3, "Empty", "Electronics", 999m, 0, DateTimeOffset.Parse("2026-10-03T00:00:00Z")),
             new InventoryRecord(4, "Cable", "Electronics", 5m, 2, DateTimeOffset.Parse("2026-10-04T00:00:00Z"))
         ]);
 
@@ -21,13 +21,13 @@ public sealed class InventoryAggregationServiceTests
 
         Assert.True(result.IsSuccess);
         var aggregation = result.Value!;
-        Assert.Equal(new[] { "Electronics", "Tools" }, aggregation.Categories.Select(category => category.Category));
+        Assert.Equal(new[] { "ELECTRONICS" }, aggregation.Categories.Select(category => category.Category));
 
-        var tools = aggregation.Categories[1];
-        Assert.Equal(20m, tools.TotalInventoryValue);
-        Assert.Equal(2, tools.AvailableRecordCount);
-        Assert.Equal(2, tools.MostRecentlyUpdated.Id);
-        Assert.Equal(new[] { 1, 2 }, tools.Items.Select(item => item.Id));
+        var electronics = aggregation.Categories[0];
+        Assert.Equal(30m, electronics.TotalInventoryValue);
+        Assert.Equal(3, electronics.AvailableRecordCount);
+        Assert.Equal(4, electronics.MostRecentlyUpdated.Id);
+        Assert.Equal(new[] { 1, 2, 4 }, electronics.Items.Select(item => item.Id));
     }
 
     [Fact]

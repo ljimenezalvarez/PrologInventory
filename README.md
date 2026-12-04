@@ -11,6 +11,18 @@ dotnet user-secrets set "InventoryApi:ApiKey" "YOUR_API_KEY" --project PrologInv
 dotnet run --project PrologInventory.Api
 ```
 
+In a second terminal, start the Angular 19 frontend:
+
+```powershell
+cd PrologInventory.UI
+npm install
+npm start
+```
+
+Open the local URL printed by Angular (usually `http://localhost:4200`). The Angular development environment calls `https://localhost:7125/`; production builds call `https://api-prolog.gigamatica.com/`. These URLs are configured in `PrologInventory.UI/src/environments`.
+
+The API allows the local Angular origins in Development. For production, configure the deployed UI origin on the API host with `Cors__AllowedOrigins__0`, for example `https://your-ui-host.example`. Set the value to the actual origin serving the UI, without a trailing path. The API must be redeployed/restarted after setting it.
+
 The key is sent in the `X-Api-Key` header by default. To use a different header, set `InventoryApi:ApiKeyHeader` in configuration. Environment variables can override configuration using double underscores, for example `InventoryApi__ApiKey` and `InventoryApi__BaseUrl`.
 
 Call the service at the URL printed by `dotnet run`, for example:
@@ -42,7 +54,7 @@ The core tests cover filtering and aggregation. The HTTP client tests cover retr
 
 - The API reports `totalPages` as at least one, including when there are no records, and reports a page count consistent with the requested page size. A response page may contain more than the requested page size. The client does not reject a mismatch between `totalRecords` and the number received; it logs the mismatch and returns the unique records it collected, retaining the newest update for each ID.
 - Records with quantity less than or equal to zero do not contribute to available stock. Negative quantities are outside the stated API contract and are treated like unavailable stock.
-- Categories are returned in ordinal order and items are returned by ascending ID for stable output. If the upstream API repeats an ID, the record with the newest `LastUpdated` timestamp is retained; an equal timestamp keeps the first occurrence. If records share the newest timestamp within a category, the record with the lower ID is selected as `mostRecentlyUpdated`.
+- Category names are HTML-decoded, stripped of a leading Markdown heading marker when present, and trimmed of trailing whitespace before case-insensitive grouping. Category labels use the ordinally first normalized spelling in each group, and categories are returned in case-insensitive ordinal order; items are returned by ascending ID. If the upstream API repeats an ID, the record with the newest `LastUpdated` timestamp is retained; an equal timestamp keeps the first occurrence. If records share the newest timestamp within a category, the record with the lower ID is selected as `mostRecentlyUpdated`.
 - The upstream dataset is documented as static. If it changes during retrieval, inconsistent pagination totals are rejected; there is no snapshot or restart protocol.
 - Retry delays for transient HTTP statuses are capped at 30 seconds and attempts are bounded by `MaxRetries` plus the first request. Non-transient responses, transport errors, and timeouts become failure results without retrying.
 - The service currently loads the complete dataset into memory before aggregation, as required to produce totals and include every item in each category.

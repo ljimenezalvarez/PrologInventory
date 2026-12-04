@@ -1,0 +1,65 @@
+<div class="app-shell">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Prolog Inventory home">
+      <span class="brand-mark">P</span>
+      <span>prolog<span class="brand-light"> inventory</span></span>
+    </a>
+    <div class="connection"><span class="status-dot" [class.offline]="!!error()"></span>{{ error() ? 'API disconnected' : 'Inventory overview' }}</div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div>
+        <p class="eyebrow">INVENTORY MANAGEMENT</p>
+        <h1>Your inventory,<br /><span>at a glance.</span></h1>
+        <p class="intro-copy">Track stock, value, and the latest updates across your categories.</p>
+      </div>
+      <button class="refresh" type="button" (click)="loadInventory()" [disabled]="loading()">
+        <span [class.spin]="loading()">↻</span> Refresh data
+      </button>
+    </section>
+
+    <section class="metrics" aria-label="Inventory summary">
+      <article class="metric-card"><span class="metric-icon purple">▦</span><div><p>Categories</p><strong>{{ categories().length | number }}</strong></div></article>
+      <article class="metric-card"><span class="metric-icon blue">▤</span><div><p>Inventory items</p><strong>{{ itemCount() | number }}</strong></div></article>
+      <article class="metric-card"><span class="metric-icon green">$</span><div><p>Total inventory value</p><strong>{{ totalValue() | currency:'USD':'symbol':'1.2-2' }}</strong></div></article>
+    </section>
+
+    <section class="inventory-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">YOUR STOCK</p><h2>Inventory by category</h2></div>
+        <span class="updated" *ngIf="data()">{{ itemCount() }} items across {{ categories().length }} categories</span>
+      </div>
+
+      <div class="toolbar">
+        <label class="search-box"><span>⌕</span><input type="search" placeholder="Search items or categories…" [ngModel]="search()" (ngModelChange)="search.set($event)" /></label>
+        <label class="filter-label">Category
+          <select [ngModel]="selectedCategory()" (ngModelChange)="selectedCategory.set($event)">
+            <option *ngFor="let category of categoryNames()" [value]="category">{{ category }}</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="notice error-notice" *ngIf="error()">
+        <span class="notice-icon">!</span><div><strong>We couldn't load your inventory</strong><p>{{ error() }}</p></div>
+        <button type="button" (click)="loadInventory()">Try again</button>
+      </div>
+      <div class="loading-state" *ngIf="loading() && !data()"><span class="loader"></span><p>Loading your inventory…</p></div>
+      <div class="empty-state" *ngIf="!loading() && !error() && data() && filteredCategories().length === 0"><span>⌕</span><h3>No matching items</h3><p>Try another search or category.</p></div>
+
+      <div class="category-list" *ngIf="!error() && data()">
+        <article class="category-card" *ngFor="let category of filteredCategories()">
+          <div class="category-header">
+            <div class="category-title"><span class="category-icon">{{ category.category.slice(0, 1).toUpperCase() }}</span><div><h3>{{ category.category }}</h3><p>{{ category.items.length }} {{ category.items.length === 1 ? 'item' : 'items' }} shown</p></div></div>
+            <div class="category-value"><span>Category value</span><strong>{{ category.totalInventoryValue | currency:'USD':'symbol':'1.2-2' }}</strong></div>
+          </div>
+          <div class="latest-update"><span class="pulse"></span><span>Latest update: <strong>{{ category.mostRecentlyUpdated.name }}</strong></span><time>{{ category.mostRecentlyUpdated.lastUpdated | date:'MMM d, y · h:mm a' }}</time></div>
+          <div class="table-wrap"><table><thead><tr><th>Item</th><th>Price</th><th>Quantity</th><th>Last updated</th></tr></thead>
+            <tbody><tr *ngFor="let item of category.items"><td><div class="item-name"><span class="item-avatar">{{ item.name.slice(0, 1).toUpperCase() }}</span><span>{{ item.name }}<small>#{{ item.id }}</small></span></div></td><td>{{ item.price | currency:'USD':'symbol':'1.2-2' }}</td><td><span class="stock" [class.low-stock]="item.quantity <= 5">{{ item.quantity }}<small> in stock</small></span></td><td class="date-cell">{{ item.lastUpdated | date:'MMM d, y' }}</td></tr></tbody>
+          </table></div>
+        </article>
+      </div>
+    </section>
+    <footer>Inventory data provided by <strong>Prolog Inventory API</strong></footer>
+  </main>
+</div>

@@ -1,0 +1,6 @@
+@PrologInventory.Api_HostAddress = http://localhost:5136
+
+GET {{PrologInventory.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
